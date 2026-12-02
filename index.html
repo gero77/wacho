@@ -423,7 +423,8 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 
 // ---------- Estado ----------
 const S = {
-  bands: load("w:bands", []), tags: load("w:tags", []), decades: load("w:decades", [1990]),
+  // cada vez que se abre la app, la búsqueda arranca limpia (Suena como, Género y De los en "Todo")
+  bands: [], tags: [], decades: [],
   approx: load("w:approx", false), level: load("w:level", 2),
   fav: load("w:fav", {}), heard: load("w:heard", {}), hist: load("w:hist", {}),
   adn: [], queue: [], shown: new Set(), ctx: null, busy: false, exp: load("w:exp", []),
