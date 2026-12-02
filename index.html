@@ -22,17 +22,17 @@ try { var t = localStorage.getItem("w:theme"); if (t === '"light"' || t === '"da
    que se traba en 4 estaciones (Masivo → Under); grilla de discos. Claro por defecto, oscuro según el sistema. */
 :root{
   --bg:#f7f8fb; --card:#ffffff; --ink:#10131a; --mut:#6a7180; --line:#dfe3ea;
-  --cobalt:#b4532e; --soft:#f6e5dd; --needle:#e2412b; --ok:#1f8a5b;
+  --cobalt:#f0198e; --soft:#ffe4f1; --needle:#e2412b; --on-accent:#fff; --ok:#1f8a5b;
   --display:"Syne","Arial Black",system-ui,sans-serif;
   --body:"Inter","Segoe UI",system-ui,sans-serif;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0f1117; --card:#161a23; --ink:#e9ecf3; --mut:#8f97a8; --line:#262b36;
-  --cobalt:#ff3da0; --soft:#3b1430; --needle:#fe048c; --ok:#4cc38a; color-scheme:dark}}
+  --cobalt:#19e6ff; --soft:#0b2e36; --needle:#19e6ff; --on-accent:#04161b; --ok:#4cc38a; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0f1117; --card:#161a23; --ink:#e9ecf3; --mut:#8f97a8; --line:#262b36;
-  --cobalt:#ff3da0; --soft:#3b1430; --needle:#fe048c; --ok:#4cc38a; color-scheme:dark}
+  --cobalt:#19e6ff; --soft:#0b2e36; --needle:#19e6ff; --on-accent:#04161b; --ok:#4cc38a; color-scheme:dark}
 :root[data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -76,13 +76,13 @@ nav .n{font-variant-numeric:tabular-nums;opacity:.75;margin-left:3px}
 .sync-msg{margin:10px 0 0;font-size:.88rem;color:var(--mut);min-height:1.2em}
 .sync-msg.ok{color:var(--ok)}.sync-msg.err{color:var(--needle)}
 .btn.danger{background:transparent;color:var(--needle);border:1px solid var(--needle)}
-.pillbtn{background:var(--cobalt);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:600;font-size:.85rem}
+.pillbtn{background:var(--cobalt);color:var(--on-accent);border:0;border-radius:999px;padding:8px 14px;font-weight:600;font-size:.85rem}
 
 /* Tapa como botón, con play */
 button.cover{border:0;cursor:pointer;width:100%;text-align:left}
-.cover .play{position:absolute;right:10px;bottom:10px;width:44px;height:44px;border-radius:50%;background:var(--cobalt);color:#fff;display:grid;place-items:center;font-size:1rem;padding-left:3px;box-shadow:0 6px 16px rgba(0,0,0,.35);opacity:.92;transition:transform .15s}
+.cover .play{position:absolute;right:10px;bottom:10px;width:44px;height:44px;border-radius:50%;background:var(--cobalt);color:var(--on-accent);display:grid;place-items:center;font-size:1rem;padding-left:3px;box-shadow:0 6px 16px rgba(0,0,0,.35);opacity:.92;transition:transform .15s}
 .cover:hover .play{transform:scale(1.08);opacity:1}
-.acts .listen{background:var(--cobalt);border-color:var(--cobalt);color:#fff;font-weight:600}
+.acts .listen{background:var(--cobalt);border-color:var(--cobalt);color:var(--on-accent);font-weight:600}
 
 /* Ficha del disco */
 #sheet{max-width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;padding:24px;position:relative}
@@ -98,7 +98,7 @@ button.cover{border:0;cursor:pointer;width:100%;text-align:left}
 .likebig:has(.hrt.on){border-color:var(--needle);color:var(--needle)}
 .pl-ctl .like.on{color:var(--needle)}
 .meta .nodz{border-color:var(--needle);color:var(--needle)}
-.bdg{background:var(--needle)!important;color:#fff!important;border-color:transparent!important;font-weight:700}
+.bdg{background:var(--needle)!important;color:var(--on-accent)!important;border-color:transparent!important;font-weight:700}
 .exp-head{display:grid;grid-template-columns:150px 1fr;gap:22px;align-items:center}
 .exp-pic{position:relative;width:150px;height:150px;border-radius:50%;overflow:hidden;display:grid;place-items:center;color:#fff;font-family:var(--display);font-weight:800;font-size:2.2rem}
 .exp-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -108,7 +108,7 @@ button.cover{border:0;cursor:pointer;width:100%;text-align:left}
 .exp-sims>span{font-size:.8rem;color:var(--mut);margin-right:4px}
 .when{margin:0;font-size:.83rem;color:var(--cobalt);font-weight:500}
 .sec-h .clr{margin-left:auto}
-.clr.armed,.btn.armed{color:#fff;background:var(--needle);border-color:var(--needle)}
+.clr.armed,.btn.armed{color:var(--on-accent);background:var(--needle);border-color:var(--needle)}
 .pl{background:var(--soft);color:var(--cobalt);text-decoration:none;border-radius:999px;padding:7px 13px;font-size:.85rem;font-weight:600}
 .pl.q{background:transparent;border:1px solid var(--line);color:var(--mut);font-weight:500}
 .tracks{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:2px}
@@ -132,7 +132,7 @@ button.cover{border:0;cursor:pointer;width:100%;text-align:left}
 .pl-txt span{font-size:.8rem;color:var(--mut)}
 .pl-ctl{display:flex;gap:4px;align-items:center}
 .pl-ctl button{width:40px;height:40px;border-radius:50%;border:0;background:none;font-size:.95rem;color:var(--ink)}
-.pl-ctl .main{background:var(--cobalt);color:#fff;width:46px;height:46px}
+.pl-ctl .main{background:var(--cobalt);color:var(--on-accent);width:46px;height:46px}
 body.has-player main{padding-bottom:110px}
 
 main{padding-block:28px 64px;display:grid;gap:28px}
@@ -163,7 +163,7 @@ main{padding-block:28px 64px;display:grid;gap:28px}
 .ac li.hi{background:var(--soft);color:var(--cobalt)}
 .decs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0}
 .dec{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mut)}
-.dec.on{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.dec.on{background:var(--cobalt);border-color:var(--cobalt);color:var(--on-accent)}
 .approx{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:.88rem;margin-left:8px}
 
 /* ADN sonoro */
@@ -197,7 +197,7 @@ main{padding-block:28px 64px;display:grid;gap:28px}
 .stations button small{font-size:.7rem;opacity:.8;font-variant-numeric:tabular-nums}
 .stations button.on{color:var(--cobalt);font-weight:600}
 .go{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.btn{background:var(--cobalt);color:#fff;border:0;border-radius:999px;padding:12px 24px;font-weight:600;font-size:1rem}
+.btn{background:var(--cobalt);color:var(--on-accent);border:0;border-radius:999px;padding:12px 24px;font-weight:600;font-size:1rem}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.ghost{background:transparent;color:var(--cobalt);border:1px solid var(--line)}
 .hint{color:var(--mut);font-size:.88rem}
@@ -222,7 +222,7 @@ main{padding-block:28px 64px;display:grid;gap:28px}
 .meta .lv{border-color:transparent;background:var(--soft);color:var(--cobalt);font-weight:600}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .acts button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:.8rem}
-.acts button.on{background:var(--needle);border-color:var(--needle);color:#fff}
+.acts button.on{background:var(--needle);border-color:var(--needle);color:var(--on-accent)}
 .links{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem}
 .links a{color:var(--mut);text-decoration:none;border-bottom:1px solid var(--line)}
 .links a:hover{color:var(--cobalt);border-color:var(--cobalt)}
