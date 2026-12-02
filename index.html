@@ -53,6 +53,11 @@ a{color:var(--cobalt)}
 .logo{display:flex;align-items:center;gap:10px}
 .logo .mark{width:42px;height:42px;flex:none;display:block}
 .logo .mark-d{display:none}
+.logo .word{height:38px;width:auto;display:block}
+.logo .word-d{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo .word-l{display:none}:root:not([data-theme="light"]) .logo .word-d{display:block}}
+:root[data-theme="dark"] .logo .word-l{display:none}
+:root[data-theme="dark"] .logo .word-d{display:block}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo .mark-l{display:none}:root:not([data-theme="light"]) .logo .mark-d{display:block}}
 :root[data-theme="dark"] .logo .mark-l{display:none}
 :root[data-theme="dark"] .logo .mark-d{display:block}
@@ -250,7 +255,7 @@ dialog .row p{margin:0;color:var(--mut);font-size:.88rem}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <button class="logo" data-view="buscar" aria-label="Wacho.mp3, ir a buscar"><img class="mark mark-l" src="logo-96.png" alt="" width="42" height="42"><img class="mark mark-d" src="logo-96-dark.png" alt="" width="42" height="42"><span>wacho<i>.mp3</i></span></button>
+  <button class="logo" data-view="buscar" aria-label="Wacho.mp3, ir a buscar"><img class="mark mark-l" src="logo-96.png" alt="" width="42" height="42"><img class="mark mark-d" src="logo-96-dark.png" alt="" width="42" height="42"><img class="word word-l" src="title-light.png" alt="wacho.mp3" width="128" height="38"><img class="word word-d" src="title-dark.png" alt="wacho.mp3" width="128" height="38"></button>
   <nav>
     <button data-view="buscar" class="on">Buscar</button>
     <button data-view="explorar">Explorar</button>
