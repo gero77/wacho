@@ -981,8 +981,16 @@ document.addEventListener("click", async e => {
   const w = window.open("about:blank", "_blank"); // se abre ya, para que el navegador no lo bloquee
   const links = await resolveLinks(a).catch(() => ({}));
   const url = links[l.dataset.p] || fallbackUrl(l.dataset.p, a);
-  if (w) { w.opener = null; w.location.href = url; } else location.href = url;
   document.querySelectorAll(`[data-k="${CSS.escape(a.key)}"] a[data-p]`).forEach(x => { x.href = links[x.dataset.p] || fallbackUrl(x.dataset.p, a); });
+  // nunca reemplazar la app: si el navegador bloqueó la pestaña nueva, se intenta abrir el link; si tampoco, queda listo para tocarlo de nuevo
+  if (w) { w.opener = null; w.location.href = url; } else window.open(url, "_blank", "noopener");
+});
+// Clic con la rueda del mouse ("abrir en pestaña nueva") también cuenta para el Historial
+document.addEventListener("auxclick", e => {
+  if (e.button !== 1) return;
+  const l = e.target.closest("a[data-p]"); if (!l) return;
+  const el = l.closest("[data-k]"), a = el && findAlbum(el.dataset.k);
+  if (a) addHist(a, l.dataset.p);
 });
 document.addEventListener("error", e => {
   const img = e.target;
