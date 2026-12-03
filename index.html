@@ -51,16 +51,19 @@ a{color:var(--cobalt)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px;flex-wrap:wrap}
 .logo{font-family:var(--display);font-weight:800;font-size:1.35rem;letter-spacing:-.02em;background:none;border:0;padding:0}
 .logo{display:flex;align-items:center;gap:10px}
-.logo .mark{width:42px;height:42px;flex:none;display:block}
-.logo .mark-d{display:none}
+.logo .crest3d{--s:42px;width:var(--s);height:var(--s);perspective:calc(var(--s)*6);flex:none;display:block}
+.crest3d .spin{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
+.crest3d .side{position:absolute;inset:0;transform-style:preserve-3d}
+.crest3d .side.back{transform:rotateY(180deg)}
+.crest3d svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.crest3d .sh-layer{position:absolute;inset:2% 6%;-webkit-mask:url(escudo.png) center/contain no-repeat;mask:url(escudo.png) center/contain no-repeat}
+.crest3d .sh-art img{width:100%;height:100%;object-fit:contain;display:block}
+.crest3d .sh-glint{position:absolute;inset:0;background:linear-gradient(105deg,transparent calc(var(--gx,0%) - 18%),rgba(255,255,255,.28) var(--gx,0%),transparent calc(var(--gx,0%) + 18%))}
 .logo .word{height:38px;width:auto;display:block}
 .logo .word-d{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo .word-l{display:none}:root:not([data-theme="light"]) .logo .word-d{display:block}}
 :root[data-theme="dark"] .logo .word-l{display:none}
 :root[data-theme="dark"] .logo .word-d{display:block}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo .mark-l{display:none}:root:not([data-theme="light"]) .logo .mark-d{display:block}}
-:root[data-theme="dark"] .logo .mark-l{display:none}
-:root[data-theme="dark"] .logo .mark-d{display:block}
 .logo i{font-style:normal;color:var(--cobalt)}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav button{background:none;border:0;padding:6px 10px;border-radius:999px;color:var(--mut);font-size:.9rem}
@@ -255,7 +258,7 @@ dialog .row p{margin:0;color:var(--mut);font-size:.88rem}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <button class="logo" data-view="buscar" aria-label="Wacho.mp3, ir a buscar"><img class="mark mark-l" src="logo-96.png" alt="" width="42" height="42"><img class="mark mark-d" src="logo-96-dark.png" alt="" width="42" height="42"><img class="word word-l" src="title-light.png" alt="wacho.mp3" width="128" height="38"><img class="word word-d" src="title-dark.png" alt="wacho.mp3" width="128" height="38"></button>
+  <button class="logo" data-view="buscar" aria-label="Wacho.mp3, ir a buscar"><span class="crest3d" aria-hidden="true"></span><img class="word word-l" src="title-light.png" alt="wacho.mp3" width="128" height="38"><img class="word word-d" src="title-dark.png" alt="wacho.mp3" width="128" height="38"></button>
   <nav>
     <button data-view="buscar" class="on">Buscar</button>
     <button data-view="explorar">Explorar</button>
@@ -1604,4 +1607,47 @@ if (syncCode()) subscribe(syncCode());
 renderDecs(); renderDial(); counts(); updateHint(); showNoKey(false); adn(); loadChart();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
-</body></html>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<path id="wx-st-out" d="M150,15 L186.44,109.84 L287.9,115.19 L208.97,179.16 L235.23,277.31 L150,222 L64.77,277.31 L91.03,179.16 L12.1,115.19 L113.56,109.84 Z"/>
+<clipPath id="wx-st-clip"><use href="#wx-st-out"/></clipPath>
+<linearGradient id="wx-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#f2b61d"/><stop offset="1" stop-color="#c98a06"/></linearGradient>
+<linearGradient id="wx-shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<g id="wx-st-art">
+      <use href="#wx-st-out" fill="url(#wx-gold)" stroke="#a87405" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M150,160 L150,15 L113.56,109.84 Z M150,160 L287.9,115.19 L186.44,109.84 Z M150,160 L235.23,277.31 L208.97,179.16 Z M150,160 L64.77,277.31 L150,222 Z M150,160 L12.1,115.19 L91.03,179.16 Z" fill="#fff" opacity=".16"/>
+      <use href="#wx-st-out" fill="none" stroke="#fff3b8" stroke-width="1.5" opacity=".7" transform="translate(150 155) scale(.94) translate(-150 -155)"/>
+      <path d="M3.49999952316284,25L35.2000007629395,25 35.2000007629395,31.7999992370605 17.2000007629395,95 9.40000152587891,95 27.3000011444092,32 3.49999952316284,32 3.49999952316284,25z M42.2000007629395,25L73.9000015258789,25 73.9000015258789,31.7999992370605 55.9000015258789,95 48.1000022888184,95 66,32 42.2000007629395,32 42.2000007629395,25z" fill="#14224f" stroke="#14224f" stroke-width="3.6" stroke-linejoin="miter" transform="translate(99.7 89) scale(1.3)"/>
+    </g>
+</defs></svg>
+<script>/* Logo 3D: escudo ⇄ estrella 77. Cada cara es una pila de capas (el canto) con el dibujo al frente. */
+(() => {
+  const el = document.querySelector('.logo .crest3d'); if (!el) return;
+  const L = 9, DEPTH = .075, sh = ['#8f6306','#b98208'], st = ['#8a5f04','#c48a08'];
+  let h = '<div class="spin"><div class="side front">';
+  for (let i = 0; i < L; i++) h += `<div class="sh-layer" data-z="${i/(L-1)}" style="background:${sh[i%2]}"></div>`;
+  h += '<div class="sh-layer sh-art" data-z="1.02"><img src="escudo.png" alt=""><i class="sh-glint"></i></div></div><div class="side back">';
+  for (let i = 0; i < L; i++) h += `<svg viewBox="0 0 300 300" data-z="${i/(L-1)}"><use href="#wx-st-out" fill="${st[i%2]}" stroke="${st[i%2]}" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  h += '<svg viewBox="0 0 300 300" data-z="1.02"><use href="#wx-st-art"/><g clip-path="url(#wx-st-clip)"><rect class="glint" x="-200" y="0" width="160" height="300" fill="url(#wx-shine)" transform="skewX(-18)"/></g></svg></div></div>';
+  el.innerHTML = h;
+  const spin = el.firstChild, front = spin.children[0], back = spin.children[1], glint = el.querySelector('.glint');
+  const place = () => { const d = el.getBoundingClientRect().width * DEPTH;
+    el.querySelectorAll('.side > [data-z]').forEach(n => n.style.transform = `translateZ(${(n.dataset.z * d / 2).toFixed(2)}px)`); };
+  place(); addEventListener('resize', place);
+  const show = a => { const r = a * Math.PI / 180, f = Math.cos(r) >= 0;
+    spin.style.transform = `rotateX(8deg) rotateY(${a.toFixed(2)}deg)`;
+    front.style.visibility = f ? 'visible' : 'hidden'; back.style.visibility = f ? 'hidden' : 'visible';
+    glint.setAttribute('x', (-200 + (Math.sin(r) + 1) / 2 * 520).toFixed(1));
+    el.style.setProperty('--gx', ((Math.sin(r) + 1) / 2 * 160 - 30).toFixed(1) + '%'); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { show(0); return; }
+  // queda quieto en cada cara (con un leve vaivén) y gira 180° con aceleración suave
+  const HOLD = 2.2, TURN = 1.1, CYCLE = 2 * (HOLD + TURN);
+  const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+  const angle = t => { t %= CYCLE; let b;
+    if (t < HOLD) b = 0; else if (t < HOLD + TURN) b = 180 * ease((t - HOLD) / TURN);
+    else if (t < 2*HOLD + TURN) b = 180; else b = 180 + 180 * ease((t - 2*HOLD - TURN) / TURN);
+    return b + 14 * Math.sin(t * 4 * Math.PI / CYCLE); };
+  const t0 = performance.now();
+  const frame = now => { show(angle((now - t0) / 1000)); requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+})();
+</script></body></html>
