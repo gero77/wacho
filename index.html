@@ -11,6 +11,7 @@ try { var t = localStorage.getItem("w:theme"); if (t === '"light"' || t === '"da
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wacho.mp3">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" as="image" href="escudo.png">
 <link rel="icon" type="image/png" sizes="192x192" href="wacho-192.png">
 <link rel="apple-touch-icon" href="wacho-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,7 +53,7 @@ a{color:var(--cobalt)}
 .logo{font-family:var(--display);font-weight:800;font-size:1.35rem;letter-spacing:-.02em;background:none;border:0;padding:0}
 .logo{display:flex;align-items:center;gap:10px}
 .logo .crest3d{--s:42px;width:var(--s);height:var(--s);perspective:calc(var(--s)*6);flex:none;display:block}
-.crest3d .spin{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
+.crest3d .c3rot{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
 .crest3d .side{position:absolute;inset:0;transform-style:preserve-3d}
 .crest3d .side.back{transform:rotateY(180deg)}
 .crest3d svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -1623,7 +1624,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
 (() => {
   const el = document.querySelector('.logo .crest3d'); if (!el) return;
   const L = 9, DEPTH = .075, sh = ['#8f6306','#b98208'], st = ['#8a5f04','#c48a08'];
-  let h = '<div class="spin"><div class="side front">';
+  let h = '<div class="c3rot"><div class="side front">';
   for (let i = 0; i < L; i++) h += `<div class="sh-layer" data-z="${i/(L-1)}" style="background:${sh[i%2]}"></div>`;
   h += '<div class="sh-layer sh-art" data-z="1.02"><img src="escudo.png" alt=""><i class="sh-glint"></i></div></div><div class="side back">';
   for (let i = 0; i < L; i++) h += `<svg viewBox="0 0 300 300" data-z="${i/(L-1)}"><use href="#wx-st-out" fill="${st[i%2]}" stroke="${st[i%2]}" stroke-width="3" stroke-linejoin="round"/></svg>`;
@@ -1646,8 +1647,11 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
     if (t < HOLD) b = 0; else if (t < HOLD + TURN) b = 180 * ease((t - HOLD) / TURN);
     else if (t < 2*HOLD + TURN) b = 180; else b = 180 + 180 * ease((t - 2*HOLD - TURN) / TURN);
     return b + 14 * Math.sin(t * 4 * Math.PI / CYCLE); };
-  const t0 = performance.now();
-  const frame = now => { show(angle((now - t0) / 1000)); requestAnimationFrame(frame); };
-  requestAnimationFrame(frame);
+  // arranca recién cuando el escudo ya está cargado, así ninguna cara aparece vacía
+  show(0);
+  const img = el.querySelector('img'), go = () => { const t0 = performance.now();
+    const frame = now => { show(angle((now - t0) / 1000)); requestAnimationFrame(frame); };
+    requestAnimationFrame(frame); };
+  (img.decode ? img.decode() : Promise.resolve()).then(go, go);
 })();
 </script></body></html>
