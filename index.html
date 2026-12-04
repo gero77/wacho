@@ -428,7 +428,8 @@ const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) 
 const coverBg = s => `linear-gradient(135deg,hsl(${hue(s)} 42% 42%),hsl(${(hue(s) + 40) % 360} 38% 20%))`;
 const ini = s => s.replace(/^the /i, "").split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+// si el almacenamiento se llenó (por la caché de búsquedas), se vacía la caché y se vuelve a intentar: las listas nunca se pierden
+const save = (k, v) => { const s = JSON.stringify(v); try { localStorage.setItem(k, s); } catch { try { Object.keys(localStorage).filter(x => x.startsWith("wc:")).forEach(x => localStorage.removeItem(x)); localStorage.setItem(k, s); } catch {} } };
 
 // ---------- Estado ----------
 const S = {
@@ -1529,15 +1530,28 @@ const syncCode = () => load("w:sync", "");
 function syncBadge(s) { $("sync-dot").className = "dot" + (s ? " " + s : ""); }
 function syncMsg(t, k) { $("sync-msg").textContent = t || ""; $("sync-msg").className = "sync-msg" + (k ? " " + k : ""); }
 const payload = () => JSON.stringify({ fav: S.fav, heard: S.heard, hist: S.hist });
-function pushSync() {
+// Firestore rechaza campos "undefined" (discos sin oyentes de Last.fm, por ejemplo): se mandan las listas pasadas por JSON, que los quita
+const docData = () => ({ v: 1, ...JSON.parse(payload()), t: Date.now() });
+// "w:dirty" = hay cambios de este dispositivo que todavía no llegaron al servidor; mientras esté, lo del servidor no pisa lo local
+const isDirty = () => load("w:dirty", false);
+async function flushSync() {
   const code = syncCode(); if (!code) return;
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(async () => {
-    const p = payload(); if (p === lastPushed) return;
-    try { (await getDb()).collection(SYNC_COLL).doc(code).set({ v: 1, fav: S.fav, heard: S.heard, hist: S.hist, t: Date.now() }); lastPushed = p; syncBadge("on"); }
-    catch (e) { console.warn(e); syncBadge("err"); }
-  }, 400);
+  const p = payload(); if (p === lastPushed && !isDirty()) return;
+  try { await (await getDb()).collection(SYNC_COLL).doc(code).set(docData()); lastPushed = p; if (payload() === p) save("w:dirty", false); syncBadge("on"); }
+  catch (e) { console.warn(e); syncBadge("err"); }
 }
+function pushSync() {
+  if (!syncCode()) return;
+  save("w:dirty", true);
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(flushSync, 300);
+}
+// en el celu, tocar Spotify abre la app y la página queda en segundo plano: se manda ya, sin esperar
+addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && isDirty()) flushSync(); });
+addEventListener("pagehide", () => { if (isDirty()) flushSync(); });
+// junta el historial de los dos lados: por disco queda la apertura más reciente
+const mergeHist = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v.at || 0) > (o[k].at || 0)) o[k] = v; return o; };
 async function subscribe(code) {
   if (unsub) { unsub(); unsub = null; }
   if (!code) { syncBadge(""); return; }
@@ -1547,6 +1561,13 @@ async function subscribe(code) {
       if (snap.metadata.hasPendingWrites) return;
       if (!snap.exists) { syncBadge("err"); return; }
       const r = snap.data();
+      if (isDirty()) {
+        // hay cambios locales sin subir (p. ej. se recargó antes de que llegaran): se suman al historial del servidor y se suben
+        S.hist = mergeHist(r.hist, S.hist);
+        save("w:hist", S.hist); counts();
+        if (S.view === "historial") setView(S.view);
+        flushSync(); return;
+      }
       S.fav = r.fav || {}; S.heard = r.heard || {}; S.hist = r.hist || {};
       lastPushed = payload();
       save("w:fav", S.fav); save("w:heard", S.heard); save("w:hist", S.hist); counts();
@@ -1575,14 +1596,14 @@ $("sync-body").addEventListener("click", async e => {
   const b = e.target.closest("[data-s]"); if (!b) return;
   const act = b.dataset.s;
   if (act === "copy") { try { await navigator.clipboard.writeText(syncCode()); syncMsg("Código copiado.", "ok"); } catch { syncMsg("Seleccioná el código y copialo a mano."); } return; }
-  if (act === "leave") { save("w:sync", ""); subscribe(""); renderSync(); syncMsg("Este dispositivo quedó desvinculado. Tus listas siguen acá.", "ok"); return; }
+  if (act === "leave") { save("w:sync", ""); save("w:dirty", false); subscribe(""); renderSync(); syncMsg("Este dispositivo quedó desvinculado. Tus listas siguen acá.", "ok"); return; }
   b.disabled = true;
   try {
     const d = await getDb();
     if (act === "create") {
       const code = newCode();
-      await d.collection(SYNC_COLL).doc(code).set({ v: 1, fav: S.fav, heard: S.heard, hist: S.hist, t: Date.now() });
-      save("w:sync", code); lastPushed = payload(); subscribe(code); renderSync();
+      await d.collection(SYNC_COLL).doc(code).set(docData());
+      save("w:sync", code); save("w:dirty", false); lastPushed = payload(); subscribe(code); renderSync();
       syncMsg("Listo. Escribí este código en el otro dispositivo.", "ok");
     } else {
       const code = ($("sync-in").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -1590,10 +1611,10 @@ $("sync-body").addEventListener("click", async e => {
       const snap = await d.collection(SYNC_COLL).doc(code).get();
       if (!snap.exists) { syncMsg("No existe ese código. Revisalo.", "err"); b.disabled = false; return; }
       const r = snap.data();
-      S.fav = { ...(r.fav || {}), ...S.fav }; S.heard = { ...(r.heard || {}), ...S.heard }; S.hist = { ...(r.hist || {}), ...S.hist }; // se juntan las listas
+      S.fav = { ...(r.fav || {}), ...S.fav }; S.heard = { ...(r.heard || {}), ...S.heard }; S.hist = mergeHist(r.hist, S.hist); // se juntan las listas
       save("w:fav", S.fav); save("w:heard", S.heard); save("w:hist", S.hist); counts();
-      await d.collection(SYNC_COLL).doc(code).set({ v: 1, fav: S.fav, heard: S.heard, hist: S.hist, t: Date.now() });
-      save("w:sync", code); lastPushed = payload(); subscribe(code); renderSync();
+      await d.collection(SYNC_COLL).doc(code).set(docData());
+      save("w:sync", code); save("w:dirty", false); lastPushed = payload(); subscribe(code); renderSync();
       syncMsg("Vinculado. Las listas ya están juntas en los dos dispositivos.", "ok");
     }
   } catch (err) {
