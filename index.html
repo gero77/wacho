@@ -455,7 +455,15 @@ function cset(k, d) {
   catch { clearCache(); }
 }
 function clearCache() { try { Object.keys(localStorage).filter(k => k.startsWith("wc:")).forEach(k => localStorage.removeItem(k)); } catch {} mem.clear(); }
-async function cached(k, f) { const c = cget(k); if (c !== undefined) return c; const d = await f(); if (d !== undefined) cset(k, d); return d; }
+// si la misma consulta ya está en camino (p. ej. la precarga), se espera esa en vez de repetirla
+const inflight = new Map();
+async function cached(k, f) {
+  const c = cget(k); if (c !== undefined) return c;
+  if (inflight.has(k)) return inflight.get(k);
+  const p = (async () => { const d = await f(); if (d !== undefined) cset(k, d); return d; })();
+  inflight.set(k, p); p.finally(() => inflight.delete(k)).catch(() => {});
+  return p;
+}
 
 // ---------- Colas (Last.fm en paralelo, MusicBrainz de a 1 por segundo) ----------
 function limiter(n) {
@@ -542,7 +550,7 @@ async function mbAlbums(artists) {
     for (let i = 0; ; i++) {
       const r = await mbQ(() => fetch("https://musicbrainz.org/ws/2/release-group/?fmt=json&limit=100&query=" + encodeURIComponent(q)));
       if (r.ok) return parseRgs(await r.json());
-      if ((r.status === 503 || r.status === 429) && i < 6) { await sleep(2000 * (i + 1)); continue; } // MusicBrainz limita a 1 consulta por segundo
+      if ((r.status === 503 || r.status === 429) && i < 6) { await sleep(1200 + 800 * i); continue; } // MusicBrainz limita a 1 consulta por segundo
       throw new Error("MusicBrainz no respondió (" + r.status + "). Probá de nuevo en unos segundos.");
     }
   });
@@ -558,7 +566,7 @@ async function mbFetch(url) {
   for (let i = 0; ; i++) {
     const r = await mbQ(() => fetch(url));
     if (r.ok) return r.json();
-    if ((r.status === 503 || r.status === 429) && i < 6) { await sleep(2000 * (i + 1)); continue; }
+    if ((r.status === 503 || r.status === 429) && i < 6) { await sleep(1200 + 800 * i); continue; }
     throw new Error("MusicBrainz no respondió (" + r.status + ").");
   }
 }
@@ -616,10 +624,10 @@ const dz = {
     const l = arr(j?.data);
     return l.map((a, i) => ({ name: a.name, dzId: a.id, fans: +a.nb_fan || 0, mbid: "", match: 1 - (i / Math.max(l.length, 1)) * 0.6 }));
   }),
-  // Las 50 canciones más escuchadas en Deezer, con el disco de cada una
-  top: id => cached("dzt:" + id, async () => {
+  // Las 50 canciones más escuchadas en Deezer, con el disco de cada una (título, ID y tapa)
+  top: id => cached("dzt2:" + id, async () => {
     const j = await dzGet(`artist/${id}/top?limit=50`);
-    return arr(j?.data).map(t => t.album?.title || "");
+    return arr(j?.data).map(t => ({ id: t.album?.id || 0, title: t.album?.title || "", cover: t.album?.cover_big || t.album?.cover_medium || "", type: "album" }));
   }),
   // Artistas que más aparecen en las playlists de Deezer con ese nombre ("rock argentino", "shoegaze"…)
   playlistArtists: tag => cached("dzp:" + norm(tag), async () => {
@@ -652,8 +660,8 @@ async function mbTags(names) {
   return out;
 }
 // Parecidos: Deezer siempre; Last.fm se suma si responde
-async function similarOf(name, limit = 50) {
-  const d = await dz.artist(name).catch(() => ({ id: 0 }));
+async function similarOf(name, limit = 50, dzId = 0) {
+  const d = dzId ? { id: dzId } : await dz.artist(name).catch(() => ({ id: 0 })); // con el ID de Deezer ya conocido se ahorra una búsqueda
   const out = new Map();
   if (d.id) (await dz.related(d.id).catch(() => [])).forEach(a => out.set(norm(a.name), { ...a }));
   if (lfOn()) {
@@ -685,7 +693,7 @@ async function topAlbumsOf(name, dzId) {
   if (!dzId) dzId = (await dz.artist(name).catch(() => ({ id: 0 }))).id;
   if (!dzId) return [];
   const sc = new Map();
-  (await dz.top(dzId).catch(() => [])).forEach((al, i) => { const k = cleanAlbum(al); if (k) sc.set(k, (sc.get(k) || 0) + (50 - i)); });
+  (await dz.top(dzId).catch(() => [])).forEach((al, i) => { const k = cleanAlbum(al.title); if (k) sc.set(k, (sc.get(k) || 0) + (50 - i)); });
   return [...sc.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => ({ name: k, img: "" }));
 }
 const dzTracks = new Map(); // las previews vencen a las pocas horas: solo en memoria
@@ -702,7 +710,12 @@ function matchDz(list, title) {
   return hits.sort((a, b) => typeRank(a.type) - typeRank(b.type) || (norm(a.title) === n ? 0 : 1) - (norm(b.title) === n ? 0 : 1))[0] || null;
 }
 async function findDz(a, title) {
-  if (a.dzId) { const m = matchDz(await dz.albums(a.dzId).catch(() => []), title); if (m) return m; }
+  if (a.dzId) {
+    // los discos de sus canciones más escuchadas ya están en memoria (se pidieron para ordenar): si coincide el título, no hace falta otra consulta
+    const top = cget("dzt2:" + a.dzId);
+    if (top) { const seen = new Set(), m = matchDz(top.filter(x => x.id && !seen.has(x.id) && seen.add(x.id)), title); if (m && norm(m.title) === norm(title)) return m; }
+    const m = matchDz(await dz.albums(a.dzId).catch(() => []), title); if (m) return m;
+  }
   return matchDz(await dz.searchAlbum(a.name, title).catch(() => []), title);
 }
 // Popularidad: Deezer refleja mejor el streaming (sobre todo en Latinoamérica) y Last.fm cubre a los más under.
@@ -741,7 +754,7 @@ async function buildPool() {
     sims.forEach((list, i) => list.forEach(a => add(a, a.match, bands[i])));
     // segundo salto: parecidos de los parecidos (más variedad y llega a lo menos conocido)
     const parents = [...pool.values()].sort((a, b) => b.score - a.score).slice(0, [5, 6, 9, 12][level]);
-    const hops = await Promise.all(parents.map(p => similarOf(p.name, 50).catch(() => [])));
+    const hops = await Promise.all(parents.map(p => similarOf(p.name, 50, p.dzId).catch(() => [])));
     hops.forEach((list, i) => list.forEach(a => add(a, a.match * 0.45 * Math.min(1, parents[i].score), [...parents[i].via][0])));
   }
   if (tags.length) {
@@ -759,6 +772,18 @@ async function buildPool() {
   list = list.map(p => ({ p, k: jit(p) })).sort((a, b) => rank(b.p) - rank(a.p) || b.k - a.k).map(o => o.p);
   if (!bands.length) list = shuffleSoft(list);
   return list;
+}
+// Precarga: apenas cargás una banda (o movés el dial) se piden de fondo los parecidos de sus parecidas,
+// así cuando tocás "Buscar discos" ese paso ya está hecho.
+let warmSeq = 0;
+async function warmBands() {
+  const my = ++warmSeq, bands = [...S.bands]; if (!bands.length) return;
+  await sleep(250); if (my !== warmSeq) return;
+  const sims = await Promise.all(bands.map(b => similarOf(b, 100).catch(() => [])));
+  if (my !== warmSeq) return;
+  const pool = new Map(), refs = new Set(bands.map(norm));
+  sims.forEach(l => l.forEach(a => { const k = norm(a.name); if (refs.has(k)) return; const p = pool.get(k) || { ...a, score: 0 }; p.score += a.match; pool.set(k, p); }));
+  [...pool.values()].sort((a, b) => b.score - a.score).slice(0, [5, 6, 9, 12][S.level]).forEach(p => similarOf(p.name, 50, p.dzId).catch(() => {}));
 }
 function shuffleSoft(list) { // mezcla un poco para que cada búsqueda por género no devuelva siempre lo mismo
   return list.map((x, i) => ({ x, k: i + Math.random() * 60 })).sort((a, b) => a.k - b.k).map(o => o.x);
@@ -857,12 +882,18 @@ async function search() {
   try {
     const pool = await buildPool();
     S.ctx = { pool, cursor: 0, rounds: 0, near: [], usedNear: false };
-    S.queue = [];
+    S.queue = []; S.next = null;
     await fillMore(true);
   } catch (e) { handleErr(e); }
   finally { S.busy = false; $("go").disabled = false; }
 }
 
+// se sortean qué bandas entran en una tanda (las primeras de la cola tienen más chances)
+function pickBatch(n) {
+  const b = [];
+  for (let i = Math.min(n, S.queue.length); i > 0; i--) b.push(...S.queue.splice(Math.floor(Math.pow(Math.random(), 1.6) * S.queue.length), 1));
+  return b;
+}
 async function fillMore(first) {
   const ctx = S.ctx; if (!ctx) return;
   const cards = [], grid = $("res");
@@ -871,17 +902,20 @@ async function fillMore(first) {
     if (!S.queue.length && !ctx.usedNear && ctx.near.length) { // no alcanza: sumar vecinos del nivel de al lado
       ctx.usedNear = true; ctx.near.forEach(n => n.near = true); S.queue.push(...ctx.near.sort((a, b) => b.score - a.score));
     }
-    if (!S.queue.length) break;
-    // se sortean qué bandas entran en esta tanda (las primeras tienen más chances)
-    const pickN = Math.min(10, S.queue.length), batch = [];
-    for (let n = 0; n < pickN; n++) batch.push(...S.queue.splice(Math.floor(Math.pow(Math.random(), 1.6) * S.queue.length), 1));
+    if (!S.queue.length && !S.next?.length) break;
+    // la primera tanda más corta: los primeros discos aparecen antes
+    const batch = S.next?.length ? S.next : pickBatch(first && !guard ? 6 : 10);
+    mbAlbums(batch).catch(() => {}); // primero en la fila de MusicBrainz la tanda actual…
+    // …y enseguida la próxima, que se busca mientras esta se termina de armar (también deja listo "Más discos")
+    S.next = S.queue.length ? pickBatch(10) : null;
+    if (S.next) mbAlbums(S.next).catch(() => {});
     const got = await albumsFor(batch);
     got.forEach(c => { S.shown.add(c.key); ALB.set(c.key, c); });
     if (got.length) grid.insertAdjacentHTML("beforeend", got.map(card).join("")); // aparecen a medida que llegan
     cards.push(...got);
   }
   const total = grid.children.length;
-  const more = S.queue.length || ctx.cursor < ctx.pool.length || (!ctx.usedNear && ctx.near.length);
+  const more = S.queue.length || S.next?.length || ctx.cursor < ctx.pool.length || (!ctx.usedNear && ctx.near.length);
   $("more-row").hidden = !more;
   if (!total) setStatus(emptyMsg(), "err");
   else setStatus(`${total} discos · ${LEVELS[S.level].n.toLowerCase()}${S.decades.length ? " · " + decLabel() : ""}${cards.some(c => c.near) ? " · algunos del nivel de al lado, marcados como “cerca”" : ""}`);
@@ -1259,7 +1293,7 @@ async function bandSuggest(q) {
     .slice(0, 8)
     .map(x => ({ label: x.label, sub: x.fans ? fmtN(x.fans) + " fans" : x.listeners ? fmtN(x.listeners) + " oyentes" : "" }));
 }
-const bandsField = chipField("f-bands", "bands", bandSuggest, () => { updateHint(); adn(); });
+const bandsField = chipField("f-bands", "bands", bandSuggest, () => { updateHint(); adn(); warmBands(); });
 
 // ---------- Explorar: los discos clave de una banda ----------
 // Cruza la discografía de MusicBrainz (solo álbumes y compilados) con lo más escuchado en Last.fm.
@@ -1462,7 +1496,7 @@ function renderDial() {
   $("band").querySelectorAll(".st").forEach(s => s.remove());
   LEVELS.forEach((_, i) => { const s = document.createElement("div"); s.className = "st"; s.style.left = (12.5 + i * 25) + "%"; $("band").prepend(s); });
 }
-function setLevel(l) { if (l === S.level) return; S.level = l; save("w:level", l); renderDial(); }
+function setLevel(l) { if (l === S.level) return; S.level = l; save("w:level", l); renderDial(); warmBands(); }
 $("lvl").addEventListener("input", e => setLevel(+e.target.value));
 $("stations").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setLevel(+b.dataset.l); });
 
